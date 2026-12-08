@@ -1,0 +1,635 @@
+# ============================================================
+# EXPERIMENT 1: FOUR-BIT CARRY LOOKAHEAD ADDER (CLA)
+# ============================================================
+
+A = "1011"
+B = "0101"
+cin = 0
+
+a = [int(x) for x in str(A)]
+b = [int(x) for x in str(B)]
+
+a.reverse()
+b.reverse()
+
+p = [a[i] ^ b[i] for i in range(4)]
+g = [a[i] & b[i] for i in range(4)]
+
+c = [0] * 5
+c[0] = cin
+
+c[1] = g[0] | (p[0] & c[0])
+c[2] = g[1] | (p[1] & g[0]) | (p[1] & p[0] & c[0])
+c[3] = g[2] | (p[2] & g[1]) | (p[2] & p[1] & g[0]) | (p[2] & p[1] & p[0] & c[0])
+c[4] = g[3] | (p[3] & g[2]) | (p[3] & p[2] & g[1]) | (p[3] & p[2] & p[1] & g[0]) | (p[3] & p[2] & p[1] & p[0] & c[0])
+
+s = [p[i] ^ c[i] for i in range(4)]
+
+print("Sum:", s[3], s[2], s[1], s[0])
+print("Carry:", c[4])
+
+
+# ============================================================
+# EXPERIMENT 2: BOOTH'S ALGORITHM FOR SIGNED MULTIPLICATION
+# ============================================================
+
+a = int(input("Enter multiplicand: "))
+b = int(input("Enter multiplier: "))
+
+n = 4
+mask = (1 << n) - 1
+
+A = 0
+M = a & mask
+Q = b & mask
+Q1 = 0
+
+for i in range(n):
+    Q0 = Q & 1
+
+    if Q0 == 0 and Q1 == 1:
+        A = (A + M) & mask
+
+    elif Q0 == 1 and Q1 == 0:
+        A = (A - M) & mask
+
+    combined = (A << (n + 1)) | (Q << 1) | Q1
+
+    sign = A & (1 << (n - 1))
+    combined >>= 1
+
+    if sign:
+        combined |= (1 << (2 * n))
+
+    Q1 = combined & 1
+    Q = (combined >> 1) & mask
+    A = (combined >> (n + 1)) & mask
+
+result = (A << n) | Q
+
+if result >= (1 << (2 * n - 1)):
+    result -= (1 << (2 * n))
+
+print("Product:", result)
+
+
+# ============================================================
+# EXPERIMENT 3: DIVISION USING RESTORING METHOD
+# ============================================================
+
+divi = int(input("Enter Dividend:"))
+div = int(input("Enter Divisor:"))
+
+n = 4
+
+A = 0
+Q = divi
+M = div
+
+mask = (1 << n) - 1
+
+for i in range(n):
+    combined = ((A & mask) << n) | Q
+    combined = (combined << 1) & ((1 << (2 * n)) - 1)
+
+    A = (combined >> n) & mask
+    Q = combined & mask
+
+    A = A - M
+
+    if A < 0:
+        Q = Q & ~1
+        A = A + M
+    else:
+        Q = Q | 1
+
+print("quotient:", Q)
+print("remainder:", A)
+
+
+# ============================================================
+# EXPERIMENT 4: HARDWIRED CONTROL UNIT BASED ON RTL
+# ============================================================
+
+instruction = input("Enter instruction (ADD/SUB/LOAD/STORE): ")
+
+if instruction == "ADD":
+    print("T0: MAR <- PC")
+    print("T1: MDR <- Memory[MAR]")
+    print("T2: AC <- AC + MDR")
+
+elif instruction == "SUB":
+    print("T0: MAR <- PC")
+    print("T1: MDR <- Memory[MAR]")
+    print("T2: AC <- AC - MDR")
+
+elif instruction == "LOAD":
+    print("T0: MAR <- Address")
+    print("T1: MDR <- Memory[MAR]")
+    print("T2: AC <- MDR")
+
+elif instruction == "STORE":
+    print("T0: MAR <- Address")
+    print("T1: MDR <- AC")
+    print("T2: Memory[MAR] <- MDR")
+
+else:
+    print("Invalid Instruction")
+
+
+# ============================================================
+# EXPERIMENT 5: ANALYZE HARDWIRED CONTROL UNIT BASED ON RTL
+# ============================================================
+
+instructions = ["ADD", "SUB", "LOAD", "STORE"]
+
+for op in instructions:
+
+    print("\nInstruction:", op)
+
+    if op == "ADD":
+        print("RTL: R1 = R2 + R3")
+        print("Control Signals:")
+        print("ALU_ADD = 1")
+        print("REG_WRITE = 1")
+
+    elif op == "SUB":
+        print("RTL: R1 = R2 - R3")
+        print("Control Signals:")
+        print("ALU_SUB = 1")
+        print("REG_WRITE = 1")
+
+    elif op == "LOAD":
+        print("RTL: R1 = Memory")
+        print("Control Signals:")
+        print("MEM_READ = 1")
+        print("REG_WRITE = 1")
+
+    elif op == "STORE":
+        print("RTL: Memory = R1")
+        print("Control Signals:")
+        print("MEM_WRITE = 1")
+
+    print("------------------------")
+
+
+# ============================================================
+# EXPERIMENT 6: INSTRUCTION PIPELINING AND HAZARDS
+# ============================================================
+
+instructions = [
+    "LOAD R1",
+    "ADD R2, R1",
+    "SUB R3, R4",
+    "LOAD R5",
+    "STORE R5",
+    "BRANCH"
+]
+
+print("Instruction Pipelining Analysis\n")
+
+for i in range(len(instructions)):
+
+    print("Instruction:", instructions[i])
+
+    if instructions[i] == "LOAD R1":
+        print("No Hazard")
+
+    elif instructions[i] == "ADD R2, R1":
+        print("Data Hazard: Uses R1 before LOAD completes")
+
+    elif instructions[i] == "SUB R3, R4":
+        print("No Hazard")
+
+    elif instructions[i] == "LOAD R5":
+        print("Structural Hazard: Memory resource may be busy")
+
+    elif instructions[i] == "STORE R5":
+        print("Data Hazard: Uses R5 loaded by previous instruction")
+
+    elif instructions[i] == "BRANCH":
+        print("Control Hazard: Branch changes program flow")
+
+    print("-------------------------")
+
+
+# ============================================================
+# EXPERIMENT 7: CACHE MEMORY PERFORMANCE USING HIT RATIO
+# ============================================================
+
+total_access = int(input("Enter total memory accesses: "))
+cache_hits = int(input("Enter number of cache hits: "))
+hit_time = int(input("Enter cache hit time: "))
+miss_penalty = int(input("Enter miss penalty: "))
+
+if total_access <= 0 or cache_hits < 0 or cache_hits > total_access:
+    print("Invalid Input")
+
+else:
+    cache_misses = total_access - cache_hits
+
+    hit_ratio = cache_hits / total_access
+    miss_ratio = cache_misses / total_access
+
+    amat = hit_time + (miss_ratio * miss_penalty)
+
+    print("\nCACHE PERFORMANCE ANALYSIS")
+
+    print("Total Accesses:", total_access)
+    print("Cache Hits:", cache_hits)
+    print("Cache Misses:", cache_misses)
+    print("Hit Ratio:", hit_ratio)
+    print("Miss Ratio:", miss_ratio)
+    print("Average Memory Access Time:", amat)
+
+    print("\nPERFORMANCE FEEDBACK")
+
+    if hit_ratio >= 0.90:
+        print("Excellent Cache Performance")
+        print("Very high cache hit rate")
+        print("CPU gets data quickly in most accesses")
+
+    elif hit_ratio >= 0.80:
+        print("Good Cache Performance")
+        print("Cache is working efficiently")
+        print("Only a small number of accesses go to main memory")
+
+    elif hit_ratio >= 0.60:
+        print("Average Cache Performance")
+        print("Cache misses are noticeable")
+        print("Cache efficiency can be improved")
+
+    else:
+        print("Poor Cache Performance")
+        print("Very high cache miss rate")
+        print("CPU frequently accesses slower main memory")
+
+    if miss_ratio >= 0.40:
+        print("Warning: High cache miss ratio")
+
+
+# ============================================================
+# EXPERIMENT 8: CACHE MEMORY PERFORMANCE ANALYSIS
+# ============================================================
+
+total_access = int(input("Enter total memory accesses: "))
+cache_hits = int(input("Enter number of cache hits: "))
+hit_time = int(input("Enter cache hit time: "))
+miss_penalty = int(input("Enter miss penalty: "))
+
+if total_access <= 0 or cache_hits < 0 or cache_hits > total_access:
+    print("Invalid Input!")
+
+else:
+    cache_misses = total_access - cache_hits
+
+    hit_ratio = cache_hits / total_access
+    miss_ratio = 1 - hit_ratio
+
+    amat = hit_time + (miss_ratio * miss_penalty)
+
+    print("\nCACHE MEMORY ANALYSIS")
+
+    print("Total Accesses:", total_access)
+    print("Cache Hits:", cache_hits)
+    print("Cache Misses:", cache_misses)
+    print("Hit Ratio:", hit_ratio)
+    print("Miss Ratio:", miss_ratio)
+    print("Hit Time:", hit_time)
+    print("Miss Penalty:", miss_penalty)
+    print("Average Memory Access Time:", amat)
+
+    print("\nPERFORMANCE FEEDBACK")
+
+    if hit_ratio >= 0.90:
+        print("Excellent Cache Performance")
+        print("Very high cache hit rate")
+        print("Most data is available in cache")
+
+    elif hit_ratio >= 0.80:
+        print("Good Cache Performance")
+        print("Cache is working efficiently")
+        print("Less dependency on main memory")
+
+    elif hit_ratio >= 0.60:
+        print("Average Cache Performance")
+        print("Cache efficiency can be improved")
+        print("More memory accesses are required")
+
+    else:
+        print("Poor Cache Performance")
+        print("Very low cache hit rate")
+        print("CPU frequently accesses main memory")
+
+    if miss_ratio >= 0.40:
+        print("Warning: High cache miss ratio")
+    else:
+        print("Cache miss ratio is under control")
+
+    if amat <= hit_time * 1.5:
+        print("AMAT: Excellent memory access speed")
+
+    elif amat <= hit_time * 3:
+        print("AMAT: Moderate memory access speed")
+
+    else:
+        print("AMAT: Slow memory access performance")
+
+    if miss_ratio == 0:
+        print("All memory accesses are cache hits")
+
+    elif hit_ratio == 0:
+        print("All memory accesses are cache misses")
+
+
+# ============================================================
+# EXPERIMENT 9: PROGRAMMED I/O SIMULATION
+# ============================================================
+
+device_status = 0
+
+print("PROGRAMMED I/O SIMULATION")
+
+while device_status == 0:
+
+    print("CPU: Checking device status...")
+
+    device_status = int(input("Enter device status (0 = Busy, 1 = Ready): "))
+
+    if device_status == 0:
+        print("Device is busy. CPU keeps waiting.")
+
+print("\nDevice is ready!")
+
+data = input("Enter data from device: ")
+
+print("CPU received data:", data)
+
+print("Programmed I/O completed.")
+
+
+# ============================================================
+# EXPERIMENT 10: INTERRUPT-DRIVEN I/O SIMULATION
+# ============================================================
+
+print("INTERRUPT-DRIVEN I/O SIMULATION")
+
+device_status = 0
+
+while device_status == 0:
+
+    print("\nCPU: Performing other tasks...")
+
+    device_status = int(input("Enter device status (0 = Not Ready, 1 = Ready): "))
+
+    if device_status == 0:
+        print("No interrupt received.")
+        print("CPU continues performing other tasks.")
+
+if device_status == 1:
+
+    print("\nInterrupt received from device!")
+
+    print("CPU: Stopping current task temporarily.")
+    print("CPU: Executing Interrupt Service Routine (ISR).")
+
+    data = input("Enter data from device: ")
+
+    print("CPU received data:", data)
+
+    print("ISR completed.")
+    print("CPU: Resuming previous task.")
+
+print("\nInterrupt-Driven I/O completed.")
+
+
+# ============================================================
+# EXPERIMENT 11: PARALLEL EXECUTION ON MULTI-CORE CPU
+# ============================================================
+
+import multiprocessing
+import time
+
+def calculate_sum(data):
+
+    start, end = data
+    total = 0
+
+    for i in range(start, end + 1):
+        total = total + i * i
+
+    return total
+
+
+if __name__ == "__main__":
+
+    n = int(input("Enter the limit: "))
+
+    # Sequential Execution
+
+    start_time = time.time()
+
+    result1 = calculate_sum((1, n))
+
+    sequential_time = time.time() - start_time
+
+    # Parallel Execution
+
+    cores = multiprocessing.cpu_count()
+
+    workers = min(cores, n)
+
+    chunk_size = (n + workers - 1) // workers
+
+    ranges = []
+
+    for i in range(workers):
+
+        start = i * chunk_size + 1
+        end = min((i + 1) * chunk_size, n)
+
+        if start <= end:
+            ranges.append((start, end))
+
+    start_time = time.time()
+
+    pool = multiprocessing.Pool(workers)
+
+    results = pool.map(calculate_sum, ranges)
+
+    pool.close()
+    pool.join()
+
+    result2 = sum(results)
+
+    parallel_time = time.time() - start_time
+
+    print("\nMULTI-CORE CPU PERFORMANCE ANALYSIS")
+
+    print("Number of CPU Cores:", cores)
+    print("Sequential Result:", result1)
+    print("Parallel Result:", result2)
+
+    print("Sequential Time:", sequential_time)
+    print("Parallel Time:", parallel_time)
+
+    if parallel_time > 0:
+        speedup = sequential_time / parallel_time
+        print("Speedup:", speedup)
+
+    if parallel_time < sequential_time:
+        print("Parallel Execution is Faster")
+
+    else:
+        print("Sequential Execution is Faster")
+
+
+# ============================================================
+# EXPERIMENT 12: OPTIMIZED PARALLEL EXECUTION USING CPU AND GPU
+# ============================================================
+
+import numpy as np
+import time
+
+n = int(input("Enter number of elements: "))
+
+data = np.arange(n, dtype=np.float32)
+
+start = time.time()
+
+cpu_result = np.sum(data * data)
+
+cpu_time = time.time() - start
+
+# Simulated Parallel Execution
+
+start = time.time()
+
+parts = np.array_split(data, 4)
+
+results = []
+
+for part in parts:
+    results.append(np.sum(part * part))
+
+parallel_result = sum(results)
+
+parallel_time = time.time() - start
+
+print("\nCPU AND PARALLEL PERFORMANCE ANALYSIS")
+
+print("CPU Result:", cpu_result)
+print("Parallel Result:", parallel_result)
+
+print("CPU Execution Time:", cpu_time)
+print("Parallel Execution Time:", parallel_time)
+
+if parallel_time < cpu_time:
+    print("Parallel Execution is Faster")
+
+else:
+    print("CPU Execution is Faster")
+
+
+# ============================================================
+# EXPERIMENT 13: OUT-OF-ORDER EXECUTION MODEL
+# ============================================================
+
+instructions = [
+
+    {"name": "I1: LOAD R1", "depends": []},
+
+    {"name": "I3: MUL R3", "depends": []},
+
+    {"name": "I2: ADD R2", "depends": ["I1: LOAD R1"]},
+
+    {"name": "I4: SUB R4", "depends": ["I2: ADD R2"]}
+
+]
+
+completed = []
+
+execution_order = []
+
+print("OUT-OF-ORDER EXECUTION SIMULATION\n")
+
+while len(completed) < len(instructions):
+
+    for inst in instructions:
+
+        if inst["name"] not in completed:
+
+            ready = True
+
+            for dep in inst["depends"]:
+
+                if dep not in completed:
+                    ready = False
+
+            if ready:
+
+                print("Executing:", inst["name"])
+
+                completed.append(inst["name"])
+                execution_order.append(inst["name"])
+
+                break
+
+print("\nEXECUTION ORDER:")
+
+for inst in execution_order:
+    print(inst)
+
+print("\nAll instructions executed successfully.")
+
+
+# ============================================================
+# EXPERIMENT 14: DIVISION USING NON-RESTORING METHOD
+# ============================================================
+
+divi = int(input("Enter Dividend:"))
+div = int(input("Enter Divisor:"))
+
+n = 4
+A = 0
+
+Q = divi
+M = div
+
+mask = (1 << n) - 1
+
+for i in range(n):
+
+    combined = ((A & mask) << n) | Q
+
+    combined = (combined << 1) & ((1 << (2 * n)) - 1)
+
+    A = (combined >> n) & mask
+    Q = combined & mask
+
+    # Convert A into signed value
+
+    if A >= (1 << (n - 1)):
+        A = A - (1 << n)
+
+    if A >= 0:
+        A = A - M
+    else:
+        A = A + M
+
+    if A >= 0:
+        Q = Q | 1
+    else:
+        Q = Q & ~1
+
+# Final correction
+
+if A < 0:
+    A = A + M
+
+print("quotient:", Q)
+print("remainder:", A)
+
+# ============================================================
+#                  END OF ALL 14 EXPERIMENTS
+# ============================================================
